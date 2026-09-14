@@ -4,56 +4,38 @@
 """
 ╔════════════════════════════════════════════════════════════════════════════════════╗
 ║                                                                                    ║
-║   Copyright (c) 2020-25 https://prrvchr.github.io                                  ║
+║   Copyright (c) 2020-27 https://prrvchr.github.io                                  ║
 ║                                                                                    ║
-║   Permission is hereby granted, free of charge, to any person obtaining            ║
-║   a copy of this software and associated documentation files (the "Software"),     ║
-║   to deal in the Software without restriction, including without limitation        ║
-║   the rights to use, copy, modify, merge, publish, distribute, sublicense,         ║
-║   and/or sell copies of the Software, and to permit persons to whom the Software   ║
-║   is furnished to do so, subject to the following conditions:                      ║
-║                                                                                    ║
-║   The above copyright notice and this permission notice shall be included in       ║
-║   all copies or substantial portions of the Software.                              ║
-║                                                                                    ║
-║   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,                  ║
-║   EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES                  ║
-║   OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.        ║
-║   IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY             ║
-║   CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,             ║
-║   TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE       ║
-║   OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.                                    ║
+║   This Source Code Form is subject to the terms of the Mozilla Public              ║
+║   License, v. 2.0. If a copy of the MPL was not distributed with this              ║
+║   file, You can obtain one at https://mozilla.org/MPL/2.0/.                        ║
 ║                                                                                    ║
 ╚════════════════════════════════════════════════════════════════════════════════════╝
 """
 
-import uno
 import unohelper
 
 from com.sun.star.container import XEnumeration
 from com.sun.star.container import NoSuchElementException
 
-from com.sun.star.json.JsonType import ARRAY
-from com.sun.star.json.JsonType import BOOLEAN
-from com.sun.star.json.JsonType import NULL
-from com.sun.star.json.JsonType import NUMBER
-from com.sun.star.json.JsonType import OBJECT
-from com.sun.star.json.JsonType import STRING
+from com.sun.star.json.JsonType import ARRAY    # noqa
+from com.sun.star.json.JsonType import BOOLEAN  # noqa
+from com.sun.star.json.JsonType import NULL     # noqa
+from com.sun.star.json.JsonType import NUMBER   # noqa
+from com.sun.star.json.JsonType import OBJECT   # noqa
+from com.sun.star.json.JsonType import STRING   # noqa
 
-from com.sun.star.json import XJsonValue
-from com.sun.star.json import XJsonNumber
-from com.sun.star.json import XJsonStructure
-from com.sun.star.json import XJsonArray
-from com.sun.star.json import XJsonObject
-from com.sun.star.json import XJsonBuilder
-from com.sun.star.json import XJsonArrayBuilder
-from com.sun.star.json import XJsonObjectBuilder
+from com.sun.star.json import XJsonValue          # noqa
+from com.sun.star.json import XJsonNumber         # noqa
+from com.sun.star.json import XJsonStructure      # noqa
+from com.sun.star.json import XJsonArray          # noqa
+from com.sun.star.json import XJsonObject         # noqa
+from com.sun.star.json import XJsonBuilder        # noqa
+from com.sun.star.json import XJsonArrayBuilder   # noqa
+from com.sun.star.json import XJsonObjectBuilder  # noqa
 
 from collections import OrderedDict
-from six import string_types
-from six import integer_types
 import json
-import traceback
 
 
 def getJsonStructure(data, null=True):
@@ -70,7 +52,7 @@ def getJsonStructure(data, null=True):
 class JsonBuilder(unohelper.Base,
                   XJsonBuilder):
 
-    #XJsonBuilder
+    # XJsonBuilder
     def createArray(self):
         return JsonArrayBuilder()
 
@@ -84,7 +66,7 @@ class JsonValue(unohelper.Base,
         self._data = data
         self._type = jsontype
 
-    #XJsonValue
+    # XJsonValue
     def getValueType(self):
         return self._type
 
@@ -94,7 +76,7 @@ class JsonNumber(JsonValue,
     def __init__(self, data):
         super(XJsonNumber, self).__init__(data, NUMBER)
 
-    #XJsonNumber
+    # XJsonNumber
     def isIntegral(self):
         return isinstance(self._data, int)
 
@@ -119,23 +101,9 @@ class JsonStructure(JsonValue,
     def __init__(self, data, jsontype):
         super(JsonValue, self).__init__(data, jsontype)
 
-    #XJsonStructure
+    # XJsonStructure
     def toJson(self):
         return json.dumps(self._data)
-
-    def _getElementType(self, data):
-        jsontype = NULL
-        if isinstance(data, dict):
-            jsontype = OBJECT
-        elif isinstance(data, (list, tuple)):
-            jsontype = ARRAY
-        elif isinstance(data, string_types):
-            jsontype = STRING
-        elif isinstance(data, (integer_types, float)):
-            jsontype = NUMBER
-        elif isinstance(data, bool):
-            jsontype = BOOLEAN
-        return jsontype
 
 
 class JsonArray(JsonStructure,
@@ -143,7 +111,7 @@ class JsonArray(JsonStructure,
     def __init__(self, data):
         super(JsonStructure, self).__init__(data, ARRAY)
 
-    #XJsonArray
+    # XJsonArray
     @property
     def Count(self):
         return len(self._data)
@@ -175,7 +143,7 @@ class JsonObject(JsonStructure,
     def __init__(self, data):
         super(JsonStructure, self).__init__(data, OBJECT)
 
-    #XJsonObject
+    # XJsonObject
     def getBoolean(self, key):
         return bool(self._data[key])
 
@@ -191,7 +159,7 @@ class JsonObject(JsonStructure,
     def isNull(self, key):
         return self._data[key] is None
 
-    def getElementType(self, index):
+    def getElementType(self, key):
         return _getElementType(self._data[key])
 
     def getElementNames(self):
@@ -205,9 +173,10 @@ class Enumerator(unohelper.Base,
         self._count = len(data)
         self._index = 0
 
-    #XEnumeration
+    # XEnumeration
     def hasMoreElements(self):
         return self._index < self._count
+
     def nextElement(self):
         if not self.hasMoreElements():
             raise NoSuchElementException('Error: no more elements exist', self)
@@ -222,7 +191,7 @@ class JsonArrayBuilder(unohelper.Base,
         self._builders = []
         self._values = []
 
-    #XJsonArrayBuilder
+    # XJsonArrayBuilder
     def addShort(self, value):
         return self._addValue(value)
 
@@ -277,7 +246,7 @@ class JsonObjectBuilder(unohelper.Base,
         self._builders = []
         self._values = OrderedDict()
 
-    #XJsonObjectBuilder
+    # XJsonObjectBuilder
     def addShort(self, key, value):
         return self._addValue(key, value)
 
@@ -325,3 +294,17 @@ class JsonObjectBuilder(unohelper.Base,
         self._values[key] = value
         return self
 
+
+def _getElementType(data):
+    jsontype = NULL
+    if isinstance(data, dict):
+        jsontype = OBJECT
+    elif isinstance(data, (list, tuple)):
+        jsontype = ARRAY
+    elif isinstance(data, str):
+        jsontype = STRING
+    elif isinstance(data, (int, float)):
+        jsontype = NUMBER
+    elif isinstance(data, bool):
+        jsontype = BOOLEAN
+    return jsontype

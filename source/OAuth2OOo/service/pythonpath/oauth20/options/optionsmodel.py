@@ -4,34 +4,20 @@
 """
 ╔════════════════════════════════════════════════════════════════════════════════════╗
 ║                                                                                    ║
-║   Copyright (c) 2020-25 https://prrvchr.github.io                                  ║
+║   Copyright (c) 2020-27 https://prrvchr.github.io                                  ║
 ║                                                                                    ║
-║   Permission is hereby granted, free of charge, to any person obtaining            ║
-║   a copy of this software and associated documentation files (the "Software"),     ║
-║   to deal in the Software without restriction, including without limitation        ║
-║   the rights to use, copy, modify, merge, publish, distribute, sublicense,         ║
-║   and/or sell copies of the Software, and to permit persons to whom the Software   ║
-║   is furnished to do so, subject to the following conditions:                      ║
-║                                                                                    ║
-║   The above copyright notice and this permission notice shall be included in       ║
-║   all copies or substantial portions of the Software.                              ║
-║                                                                                    ║
-║   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,                  ║
-║   EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES                  ║
-║   OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.        ║
-║   IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY             ║
-║   CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,             ║
-║   TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE       ║
-║   OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.                                    ║
+║   This Source Code Form is subject to the terms of the Mozilla Public              ║
+║   License, v. 2.0. If a copy of the MPL was not distributed with this              ║
+║   file, You can obtain one at https://mozilla.org/MPL/2.0/.                        ║
 ║                                                                                    ║
 ╚════════════════════════════════════════════════════════════════════════════════════╝
 """
 
-from ..model import BaseModel
+from ..config.configuration import State
 
-from ..oauth2helper import getProviderName
+from ..model.basemodel import BaseModel
 
-import traceback
+from ..model.helper import getProviderName
 
 
 class OptionsModel(BaseModel):
@@ -39,26 +25,47 @@ class OptionsModel(BaseModel):
         super(OptionsModel, self).__init__(ctx)
 
     @property
-    def _ConnectTimeout(self):
+    def _connect(self):
         return self._config.getByName('ConnectTimeout')
+
+    @_connect.setter
+    def _connect(self, connect):
+        self._config.replaceByName('ConnectTimeout', connect)
+
     @property
-    def _ReadTimeout(self):
+    def _read(self):
         return self._config.getByName('ReadTimeout')
+
+    @_read.setter
+    def _read(self, read):
+        self._config.replaceByName('ReadTimeout', read)
+
     @property
-    def _HandlerTimeout(self):
+    def _handler(self):
         return self._config.getByName('HandlerTimeout')
 
-    def getOptionsData(self):
-        return self._ConnectTimeout, self._ReadTimeout, self._HandlerTimeout, self.UrlList
+    @_handler.setter
+    def _handler(self, handler):
+        self._config.replaceByName('HandlerTimeout', handler)
+
+    def getConfig(self):
+        return self._config
+
+    def getInitData(self, state, restart):
+        return self._connect, self._read, self._handler, self.UrlList, *self.getRefreshData(state, restart)
+
+    def getRefreshData(self, state, restart):
+        code = State.RESTART if state.code == State.OK and restart else state.code
+        return state, *state.getMessageUrl(self._ctx, code)
 
     def getProviderName(self, url):
         return getProviderName(self._config, url)
 
-    def setOptionsData(self, connect, read, handler):
-        if connect != self._ConnectTimeout:
-            self._config.replaceByName('ConnectTimeout', connect)
-        if read != self._ReadTimeout:
-            self._config.replaceByName('ReadTimeout', read)
-        if handler != self._HandlerTimeout:
-            self._config.replaceByName('HandlerTimeout', handler)
-
+    def saveSetting(self, connect, read, handler):
+        if connect != self._connect:
+            self._connect = connect
+        if read != self._read:
+            self._read = read
+        if handler != self._handler:
+            self._handler = handler
+        return self.commit()
