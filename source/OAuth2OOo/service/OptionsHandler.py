@@ -27,7 +27,6 @@
 ╚════════════════════════════════════════════════════════════════════════════════════╝
 """
 
-import uno
 import unohelper
 
 from com.sun.star.logging.LogLevel import SEVERE
@@ -35,13 +34,12 @@ from com.sun.star.logging.LogLevel import SEVERE
 from com.sun.star.awt import XContainerWindowEventHandler
 from com.sun.star.lang import XServiceInfo
 
-from oauth20 import OptionsManager
+from oauth20.options.optionsmanager import OptionsManager
 
-from oauth20 import getLogger
+from oauth20.logger.helper import getLogger
 
-from oauth20 import g_identifier
-from oauth20 import g_defaultlog
-from oauth20 import g_basename
+from oauth20.configuration import g_defaultlog
+from oauth20.configuration import g_basename
 
 import traceback
 
@@ -88,8 +86,10 @@ class OptionsHandler(unohelper.Base,
     # XServiceInfo
     def supportsService(self, service):
         return g_ImplementationHelper.supportsService(g_ImplementationName, service)
+
     def getImplementationName(self):
         return g_ImplementationName
+
     def getSupportedServiceNames(self):
         return g_ImplementationHelper.getSupportedServiceNames(g_ImplementationName)
 
@@ -97,4 +97,3 @@ class OptionsHandler(unohelper.Base,
 g_ImplementationHelper.addImplementation(OptionsHandler,                            # UNO object class
                                          g_ImplementationName,                      # Implementation name
                                          g_ServiceNames)                            # List of implemented services
-
