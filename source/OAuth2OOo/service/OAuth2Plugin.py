@@ -27,50 +27,47 @@
 ╚════════════════════════════════════════════════════════════════════════════════════╝
 """
 
-import uno
 import unohelper
 
 from com.sun.star.lang import EventObject
 from com.sun.star.lang import XComponent
 from com.sun.star.lang import XServiceInfo
-from com.sun.star.auth import XOAuth2Plugin
+
+from com.sun.star.auth import XOAuth2Plugin  # noqa
 
 from com.sun.star.logging.LogLevel import INFO
 from com.sun.star.logging.LogLevel import SEVERE
 
-from com.sun.star.rest import RequestException
+from com.sun.star.rest import RequestException  # noqa
 
-from oauth20 import Browsers
+from oauth20.webdriver import Browsers
 
-from oauth20 import clickButton
-from oauth20 import sendKey
+from oauth20.webdriver import clickButton
+from oauth20.webdriver import sendKey
 
-from oauth20 import getResponse
-from oauth20 import raiseForStatus
+from oauth20.requestresponse import getResponse
+from oauth20.requestresponse import raiseForStatus
 
-from oauth20 import getConfiguration
-from oauth20 import getLogger
-from oauth20 import getResourceLocation
+from oauth20.unotool.helper import getConfiguration
 
-from oauth20 import createService
+from oauth20.logger.helper import getLogger
 
-from oauth20 import extract2Json
-from oauth20 import flattenJson
-from oauth20 import javaScript2Json
-from oauth20 import javaScript2Xml
-from oauth20 import parseData
-from oauth20 import parseJson
-from oauth20 import splitJson
-from oauth20 import xml2Json
+from oauth20.plugin import extract2Json
+from oauth20.plugin import flattenJson
+from oauth20.plugin import javaScript2Json
+from oauth20.plugin import javaScript2Xml
+from oauth20.plugin import parseData
+from oauth20.plugin import parseJson
+from oauth20.plugin import splitJson
+from oauth20.plugin import xml2Json
 
-from oauth20 import g_identifier
-from oauth20 import g_defaultlog
-from oauth20 import g_errorlog
-from oauth20 import g_basename
+from oauth20.configuration import g_identifier
+from oauth20.configuration import g_defaultlog
+from oauth20.configuration import g_errorlog
+from oauth20.configuration import g_basename
 
 import requests
 import json
-from six import string_types, text_type
 import traceback
 
 # pythonloader looks for a static g_ImplementationHelper variable
@@ -88,7 +85,7 @@ class OAuth2Plugin(unohelper.Base,
         self._ctx = ctx
         self._session = self._getHttpSession()
         self._config = getConfiguration(ctx, g_identifier, False)
-        #path = uno.fileUrlToSystemPath(getResourceLocation(ctx, g_identifier))
+        # path = uno.fileUrlToSystemPath(getResourceLocation(ctx, g_identifier))
         self._browsers = Browsers()
         self._listeners = []
         self._logger = getLogger(ctx, g_defaultlog, g_basename)
@@ -105,14 +102,14 @@ class OAuth2Plugin(unohelper.Base,
         cls, mtd = 'OAuth2Plugin', 'browserOpen'
         try:
             print("OAuth2Plugin.browserOpen() 2 Browser: %s - Path: %s" % (name, path))
-            #driver = getWebDriver(browser, path, '--headless')
+            # driver = getWebDriver(browser, path, '--headless')
             init = self._getInt(init)
             session = self._browsers.openBrowser(document, mtd, name, path, init, options)
         except Exception as e:
             self._logger.logp(SEVERE, cls, mtd, 'ERROR..... \n%s' % traceback.format_exc())
-            #self._logException(cls, mtd, e)
-            #print("OAuth2Plugin.browserOpen() Error: %s" % text_type(traceback.format_exc()))
-            session = "OAuth2Plugin.browserOpen() Error: %s" % text_type(e).strip()
+            # self._logException(cls, mtd, e)
+            # print("OAuth2Plugin.browserOpen() Error: %s" % text_type(traceback.format_exc()))
+            session = "OAuth2Plugin.browserOpen() Error: %s" % str(e).strip()
             print(session)
         print("OAuth2Plugin.browserOpen() 4 Session: %s" % session)
         return session
@@ -127,13 +124,13 @@ class OAuth2Plugin(unohelper.Base,
                 return session
             print("OAuth2Plugin.browserClick() 2 Url: %s" % (url, ))
             by = self._getBy(by)
-            if isinstance(url, string_types) and url and url != driver.current_url:
+            if isinstance(url, str) and url and url != driver.current_url:
                 driver.get(url)
             wait = self._getInt(wait)
             clickButton(driver, wait, by, path)
         except Exception as e:
             self._logException(cls, mtd, e)
-            session = "OAuth2Plugin.browserClick() Error: %s" % text_type(e).strip()
+            session = "OAuth2Plugin.browserClick() Error: %s" % str(e).strip()
             print(session)
         print("OAuth2Plugin.browserClick() 3")
         return session
@@ -146,14 +143,14 @@ class OAuth2Plugin(unohelper.Base,
             if driver is None:
                 return session
             print("OAuth2Plugin.browserField() 2 Url: %s" % (url, ))
-            if isinstance(url, string_types) and url and url != driver.current_url:
+            if isinstance(url, str) and url and url != driver.current_url:
                 driver.get(url)
             by = self._getBy(by)
             wait = self._getInt(wait)
             sendKey(driver, wait, by, path, value)
         except Exception as e:
             self._logException(cls, mtd, e)
-            session = "OAuth2Plugin.browserField() Error: %s" % text_type(e).strip()
+            session = "OAuth2Plugin.browserField() Error: %s" % str(e).strip()
             print(session)
         return session
 
@@ -165,7 +162,7 @@ class OAuth2Plugin(unohelper.Base,
             if driver is None:
                 return session
             print("OAuth2Plugin.browserForm() 2 Url: %s" % (url, ))
-            if isinstance(url, string_types) and url and url != driver.current_url:
+            if isinstance(url, str) and url and url != driver.current_url:
                 driver.get(url)
             wait = self._getInt(wait)
             if isinstance(form, tuple) and 0 < len(form) and isinstance(form[0], tuple) and 1 < len(form[0]):
@@ -176,7 +173,7 @@ class OAuth2Plugin(unohelper.Base,
                     sendKey(driver, wait, by, path, value)
         except Exception as e:
             self._logException(cls, mtd, e)
-            session = "OAuth2Plugin.browserForm() Error: %s" % text_type(e).strip()
+            session = "OAuth2Plugin.browserForm() Error: %s" % str(e).strip()
             print(session)
         return session
 
@@ -184,18 +181,18 @@ class OAuth2Plugin(unohelper.Base,
         print("OAuth2Plugin.browserContent() 1")
         cls, mtd = 'OAuth2Plugin', 'browserContent'
         try:
-            driver, session = self._browsers.getBrowser(mtd, document)
+            driver, session = self._browsers.getBrowser(mtd, url)
             if driver is None:
                 return session
-            encoding = encoding if isinstance(encoding, string_types) and encoding else 'utf-8'
+            encoding = encoding if isinstance(encoding, str) and encoding else 'utf-8'
             print("OAuth2Plugin.browserContent() 2")
             content = ''
-            if isinstance(url, string_types) and url and url != driver.current_url:
+            if isinstance(url, str) and url and url != driver.current_url:
                 driver.get(url)
             content = driver.page_source.encode(encoding)
         except Exception as e:
             self._logException(cls, mtd, e)
-            content = "OAuth2Plugin.browserContent() Error: %s" % text_type(e).strip()
+            content = "OAuth2Plugin.browserContent() Error: %s" % str(e).strip()
             print(content)
         print("OAuth2Plugin.browserContent() 4")
         return content
@@ -203,15 +200,15 @@ class OAuth2Plugin(unohelper.Base,
     def httpAuth(self, name, pwd):
         if pwd is None:
             pass
-            #user = getOAuth2UserName(self._ctx, self, url, message)
-            #auth = '{"auth": ["%s","%s"]}' % name, pwd
+            # user = getOAuth2UserName(self._ctx, self, url, message)
+            # auth = '{"auth": ["%s","%s"]}' % name, pwd
         return json.dumps({'auth': [name, pwd]})
 
     def httpContent(self, url, method, encoding, parameters):
         cls, mtd = 'OAuth2Plugin', 'httpContent'
         decode = True
-        method = 'GET' if method is None or not isinstance(method, string_types) else method
-        apply = parameters and isinstance(parameters, string_types)
+        method = 'GET' if method is None or not isinstance(method, str) else method
+        apply = parameters and isinstance(parameters, str)
         with self._session as session:
             try:
                 kwargs = json.loads(parameters) if apply else {}
@@ -226,7 +223,7 @@ class OAuth2Plugin(unohelper.Base,
             else:
                 print("OAuth2Plugin.httpContent() 2 Encoding: '%s' - Type: %s" % (encoding, type(encoding)))
                 if encoding is not None:
-                    apply = isinstance(encoding, string_types)
+                    apply = isinstance(encoding, str)
                     if not apply:
                         decode = bool(encoding)
                     if decode and apply:
@@ -298,7 +295,7 @@ class OAuth2Plugin(unohelper.Base,
 
     def _getBy(self, by=False):
         default = self._default
-        if by and isinstance(by, string_types):
+        if by and isinstance(by, str):
             default = by.lower()
         return default
 
@@ -307,8 +304,8 @@ class OAuth2Plugin(unohelper.Base,
 
     def _logException(self, cls, mtd, e):
         logger = self._getErrorLogger()
-        logger.logp(SEVERE, cls, mtd, text_type(e).strip())
-        logger.logp(SEVERE, cls, mtd, text_type(traceback.format_exc()).strip())
+        logger.logp(SEVERE, cls, mtd, str(e).strip())
+        logger.logp(SEVERE, cls, mtd, str(traceback.format_exc()).strip())
 
     def _getErrorLogger(self):
         if self._errorlog is None:
@@ -320,8 +317,10 @@ class OAuth2Plugin(unohelper.Base,
         source = EventObject(self)
         for listener in self._listeners:
             listener.disposing(source)
+
     def addEventListener(self, listener):
         self._listeners.append(listener)
+
     def removeEventListener(self, listener):
         if listener in self._listeners:
             self._listeners.remove(listener)
@@ -329,8 +328,10 @@ class OAuth2Plugin(unohelper.Base,
     # XServiceInfo
     def supportsService(self, service):
         return g_ImplementationHelper.supportsService(g_ImplementationName, service)
+
     def getImplementationName(self):
         return g_ImplementationName
+
     def getSupportedServiceNames(self):
         return g_ImplementationHelper.getSupportedServiceNames(g_ImplementationName)
 
@@ -338,4 +339,3 @@ class OAuth2Plugin(unohelper.Base,
 g_ImplementationHelper.addImplementation(OAuth2Plugin,
                                          g_ImplementationName,
                                          g_ServiceNames)
-

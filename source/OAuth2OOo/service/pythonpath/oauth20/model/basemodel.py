@@ -27,11 +27,9 @@
 ╚════════════════════════════════════════════════════════════════════════════════════╝
 """
 
-from ..unotool import getConfiguration
+from ..unotool.helper import getConfiguration
 
 from ..configuration import g_identifier
-
-import traceback
 
 
 class BaseModel():
@@ -54,4 +52,3 @@ class BaseModel():
             self._config.commitChanges()
             return True
         return False
-
