@@ -27,11 +27,10 @@
 ╚════════════════════════════════════════════════════════════════════════════════════╝
 """
 
-from ..unotool import getDialog
+from ..unotool.helper import getDialog
 
 from ..configuration import g_identifier
 
-import traceback
 
 class UserView():
     def __init__(self, ctx, handler, parent, title, label):

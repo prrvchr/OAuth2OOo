@@ -34,6 +34,12 @@
   <prop oor:name="UnoWizard">
     <value>false</value>
   </prop>
+  <prop oor:name="SetupPosSize">
+    <value>-1 -1 -1 -1</value>
+  </prop>
+  <prop oor:name="SetupUpdate">
+    <value>0</value>
+  </prop>
   <prop oor:name="ConnectTimeout">
     <value>5</value>
   </prop>
@@ -50,6 +56,7 @@
     <value xml:lang="en">_en</value>
     <value xml:lang="fr">_fr</value>
   </prop>
+  <node oor:name="LogPosSizes"/>
   <node oor:name="Urls">
     <!-- SMTP & IMAP hostname Urls ******************************************************************************** -->
     <node oor:name="gmail.googleapis.com" oor:op="fuse">
