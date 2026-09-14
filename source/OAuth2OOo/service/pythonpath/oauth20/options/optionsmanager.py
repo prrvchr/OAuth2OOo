@@ -33,20 +33,37 @@ from com.sun.star.logging.LogLevel import INFO
 from com.sun.star.logging.LogLevel import SEVERE
 
 from .optionsmodel import OptionsModel
+
 from .optionsview import OptionsView
+
 from .optionshandler import OptionsListener
 
-from ..logger import LogManager
+from .logger.logmanager import LogManager
 
-from ..unotool import executeDispatch
-from ..unotool import getDesktop
+from .setup.setuphandler import SetupHandler
 
-from ..oauth20 import getOAuth2UserName
+from .setup.setupmanager import SetupManager
 
-from ..oauth20 import g_checkSetup
+from ..config.restart import Restart
 
-from ..configuration import g_identifier
-from ..configuration import g_defaultlog
+from ..runner.listener import DispatchListener
+
+from ..setup.setupcheck import SetupCheck
+
+from ..setup.setupjob import SetupJob
+
+from ..setup.setupstate import SetupState
+
+from ..editor.helper import showEditor
+
+from ..setup.task.helper import validateRequirements
+
+from ..setup.helper import getRequirementsUrl
+from ..setup.helper import showSetup
+
+from ..oauth20.oauth2core import getOAuth2UserName
+
+from ..oauth20.oauth2tool import showOAuth2
 
 import traceback
 
@@ -54,34 +71,73 @@ import traceback
 class OptionsManager(unohelper.Base):
     def __init__(self, ctx, window, logger):
         self._ctx = ctx
-        self._model = OptionsModel(ctx)
-        window.addEventListener(OptionsListener(self))
-        self._view = OptionsView(window)
-        self._logmanager = LogManager(ctx, window, 'requirements.txt', g_defaultlog)
-        self._logmanager.initView()
-        self._view.initView(OptionsManager._restart, *self._model.getOptionsData())
         self._logger = logger
-        self._logger.logprb(INFO, 'OptionsManager', '__init__()', 151)
+        self._state = None
+        self._checker = None
+        self._disposed = False
+        self._model = OptionsModel(ctx)
+        self._view = OptionsView(ctx, window)
+        self._restart = Restart(self.onRestartChanged)
+        self._logmanager = LogManager(ctx, self._view.getFrame(), self._restart)
+        self._setup = SetupManager(ctx, self._view.getSetup(), SetupHandler(self), self._model.getConfig())
+        self._listener = OptionsListener(self)
+        window.addEventListener(self._listener)
+        SetupJob.addObserver(self.onSetupClosed)
+        self._loadView(self.init)
+        self._view.getLayout().addLayout(self._logmanager.getLayout()).addLayout(self._setup.getLayout())
+        self._logger.logr(INFO, 20101)
 
-    _restart = g_checkSetup
+# OptionsManager callback methods
+    def init(self, state):
+        self._checker = None
+        if self._disposed:
+            return
+        self._state = state
+        self._logmanager.init()
+        self._setup.init()
+        self._view.initView(*self._model.getInitData(state, self._restart.needed))
+        self._logger.logr(INFO, 20201)
 
-    def dispose(self):
+    def refresh(self, state):
+        self._checker = None
+        if self._disposed:
+            return
+        self._state = state
+        self._view.refreshView(*self._model.getRefreshData(state, self._restart.needed))
+
+    def onRestartChanged(self, needed: bool):
+        if self._disposed or self._state is None:
+            return
+        self._view.refreshView(*self._model.getRefreshData(self._state, needed))
+
+    def onSetupClosed(self, state=None):
+        if self._disposed:
+            return
+        if state:
+            self.refresh(state)
+        else:
+            self._loadView(self.refresh)
+
+    def dispatchFinished(self, notification):
+        if self._disposed:
+            return
+        if notification.Result:
+            self.refresh(SetupState(*notification.Result))
+        else:
+            self._loadView(self.refresh)
+
+    def dispose(self, window):
+        if self._disposed:
+            return
+        self._disposed = True
+        SetupJob.removeObserver(self.onSetupClosed)
+        self._restart.dispose()
+        self._setup.dispose()
         self._logmanager.dispose()
+        self._view.dispose()
+        window.removeEventListener(self._listener)
 
-    def loadSetting(self):
-        self._view.initView(OptionsManager._restart, *self._model.getOptionsData())
-        self._logmanager.loadSetting()
-        self._logger.logprb(INFO, 'OptionsManager', 'loadSetting()', 161)
-
-    def saveSetting(self):
-        connect, read, handler = self._view.getViewData()
-        self._model.setOptionsData(connect, read, handler)
-        option = self._model.commit()
-        if self._logmanager.saveSetting():
-            OptionsManager._restart = True
-            self._view.setRestart(True)
-        self._logger.logprb(INFO, 'OptionsManager', 'saveSetting()', 171, option, OptionsManager._restart)
-
+# OptionsManager setter methods
     def connect(self):
         user = url = ''
         try:
@@ -90,11 +146,41 @@ class OptionsManager(unohelper.Base):
                 message = self._model.getProviderName(url)
                 user = getOAuth2UserName(self._ctx, self, url, message)
             readonly = user and url
+            parent = self._view.getWindow()
             close = self._view.getAutoClose()
-            args = {'Url': url, 'UserName': user, 'ReadOnly': readonly, 'Close': close}
-            executeDispatch(self._ctx, 'oauth2:Wizard', **args)
-            self._logger.logprb(INFO, 'OptionsManager', 'connect()', 181, user, url)
+            showOAuth2(self._ctx, Url=url, User=user, ReadOnly=readonly, Parent=parent, Close=close)
+            self._logger.logr(INFO, 20401, user, url)
         except Exception as e:
             print("OptionsManager.connect() ERROR: %s - %s" % (e, traceback.format_exc()))
-            self._logger.logprb(SEVERE, 'OptionsManager', 'connect()', 182, user, url, e, traceback.format_exc())
+            self._logger.logr(SEVERE, 20402, user, url, e.__class__.__name__, traceback.format_exc())
 
+    def showSetup(self):
+        mode = self._setup.getSetupMode()
+        showSetup(self._ctx, Dispatch=DispatchListener(self), Mode=mode)
+
+    def showEditor(self):
+        showEditor(self._ctx, validator=validateRequirements, Parent=self._view.getWindow(), Url=getRequirementsUrl(self._ctx))
+
+# OptionsManager methods called by OptionsHandler
+    def loadSetting(self):
+        self._restart.reset()
+        self._loadView(self.init)
+
+    def saveSetting(self):
+        if self._checker:
+            self._checker.cancel()
+        changed = self._setup.saveSetting()
+        changed |= self._model.saveSetting(*self._view.getViewData())
+        changed |= self._logmanager.saveSetting()
+        self._restart.commit()
+        self._logger.logr(INFO, 20301 + int(changed))
+
+# OptionsManager private methods
+    def _loadView(self, callback):
+        if self._disposed:
+            return
+        if self._checker:
+            self._checker.cancel()
+        mode = self._setup.getSetupMode()
+        self._checker = SetupCheck(self._ctx, callback, python=True, mode=mode)
+        self._checker.start()
