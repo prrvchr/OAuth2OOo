@@ -27,64 +27,81 @@
 ╚════════════════════════════════════════════════════════════════════════════════════╝
 """
 
-import uno
+from com.sun.star.logging.LogLevel import INFO
 
-from com.sun.star.logging.LogLevel import SEVERE
+from .logmodel import LogModel
 
-from .logwrapper import LogWrapper
+from .logview import LogWindow
 
-from .logconfig import LogConfig
+from .loghandler import CloseListener
 
-from .loghandler import RollerHandler
+from .loghandler import WindowHandler
 
-from ..unotool import getStringResourceWithLocation
+from ..loghandler import ViewHandler
 
-from ..configuration import g_basename
+from ...unotool.changelistener import ChangesListener
+
+from ...unotool import notifyDispatch
 
 
-# XXX: This LogController allows to use a deletable log file as used in eMailerOOo
-class LogController(LogWrapper):
-    def __init__(self, ctx, name, basename=g_basename, listener=None):
-        super().__init__(ctx, name, basename)
-        self._listener = listener
-        self._setting = None
-        self._config = LogConfig(ctx)
+class LogManager():
+    def __init__(self, ctx, source, logger, parent=None, name=None, dispatch=None):
+        self._ctx = ctx
+        self._source = source
+        self._disposed = False
+        self._dispatch = dispatch
+        self._model = LogModel(ctx, ChangesListener(self.configChanged), logger)
+        self._listener = CloseListener(self)
+        self._view = LogWindow(ctx, parent, WindowHandler(self), self._listener, name, *self._model.getViewData())
+        self._view.initLogger(*self._model.getLoggerData())
+        self._handler = ViewHandler(ctx, self.publish)
+        logger.addLogHandler(self._handler)
+
+    def publish(self, text):
+        if self._disposed:
+            return
+        self._view.updateLogger(text)
+
+    def configChanged(self, event):
+        if self._disposed:
+            return
+        for change in event.Changes:
+            if change.Accessor == 'DefaultHandler':
+                self._view.showRestart()
+                break
+
+# XCloseListener
+    def queryClosing(self, _source, _ownership):
+        self._disposed = True
+        self._dispose()
+
+    def notifyClosing(self, source):
+        source.removeCloseListener(self._listener)
+        self._listener = None
+        self._view.dispose()
+
+    def logInfos(self):
+        self._model.logInfos(INFO, 'LogManager', 'logInfos')
+
+    def clearLog(self):
+        self._model.clearLogger()
+        self._view.initLogger(*self._model.getLoggerData())
+        self._handler.setHead()
+
+    def closeLog(self):
+        self._disposed = True
+        self._close()
+
+    def _close(self):
+        if self._view.isModal():
+            self._dispose()
+        self._view.close(True)
+
+    def _dispose(self):
+        self._view.enableButtons(False)
+        self._model.removeLogHandler(self._handler)
         self._handler = None
-        if listener:
-            self._logger.addModifyListener(listener)
-
-    # Public getter method
-    def getLogContent(self, roller=False):
-        return self._config.getLoggerContent(self.Name, roller)
-
-    # Public setter method
-    def dispose(self):
-        if self._listener is not None:
-            self._logger.removeModifyListener(self._listener)
-
-    def addRollerHandler(self, handler=None):
-        if handler is None:
-            handler = RollerHandler(self._ctx, self.Name)
-        super().addRollerHandler(handler)
-        self._handler = handler
-        if self._listener:
-            event = uno.createUnoStruct('com.sun.star.lang.EventObject', self._logger)
-            self._listener.modified(event)
-
-    def removeRollerHandler(self, handler=None):
-        if handler is None:
-            handler = self._handler
-        super().removeRollerHandler(handler)
-
-    def clearLogger(self):
-        if self._handler:
-            self._handler.clearLogger()
-            resolver = getStringResourceWithLocation(self._ctx, self._url, 'Logger')
-            msg = resolver.resolveString(111)
-            self._logger.logp(SEVERE, 'Logger', 'clearLogger', msg)
-
-    def addModifyListener(self, listener):
-        self._logger.addModifyListener(listener)
-
-    def removeModifyListener(self, listener):
-        self._logger.removeModifyListener(listener)
+        self._model.removeChangeListener()
+        self._model.savePosSize(self._view.getWindowPosSize())
+        if self._dispatch:
+            notifyDispatch(self._source, self._dispatch)
