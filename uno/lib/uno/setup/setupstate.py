@@ -92,7 +92,7 @@ class SetupState:
             return 1 + self.jcode
         if not self.database:
             return 8
-        if self.fallback:
+        if self.fallback and not self.restart:
             return State.FALLBACK
         if not self.python:
             return 9 + self.pcode
