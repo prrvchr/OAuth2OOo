@@ -36,8 +36,6 @@ from .editorhandler import WindowHandler
 
 from ...unotool.helper import notifyDispatch
 
-import traceback
-
 
 class EditorManager():
     def __init__(self, ctx, job, /, url=None, parent=None, validator=None, callback=None, dispatch=None):  # noqa
@@ -86,12 +84,9 @@ class EditorManager():
         self._view.close()
 
     def _dispose(self):
-        try:
-            self._view.enableButtons(False)
-            self._model.saveWindowPosSize(self._view.getWindowPosSize())
-            if self._dispatch:
-                notifyDispatch(self._job, self._dispatch)
-            if self._job:
-                self._job.removeManager(self._model.url)
-        except Exception:
-            print("EditorManager._dispose() ERROR: %s" % traceback.format_exc())
+        self._view.enableButtons(False)
+        self._model.saveWindowPosSize(self._view.getWindowPosSize())
+        if self._dispatch:
+            notifyDispatch(self._job, self._dispatch)
+        if self._job:
+            self._job.removeManager(self._model.url)
