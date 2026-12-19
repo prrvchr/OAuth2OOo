@@ -32,6 +32,12 @@
   oor:name="OAuth2OOo"
   xml:lang="en-US">
   <templates>
+    <group oor:name="EditorSet">
+      <prop oor:name="PosSize" oor:type="oor:int-list"/>
+    </group>
+    <group oor:name="LogSet">
+      <prop oor:name="PosSize" oor:type="oor:int-list"/>
+    </group>
     <group oor:name="UserSet">
       <prop oor:name="RefreshToken" oor:type="xs:string"/>
       <prop oor:name="AccessToken" oor:type="xs:string"/>
@@ -89,6 +95,12 @@
     <prop oor:name="HandlerTimeout" oor:type="xs:short"/>
     <prop oor:name="BaseUrl" oor:type="xs:string"/>
     <prop oor:name="Language" oor:type="xs:string" oor:localized="true"/>
+    <group oor:name="Setup">
+      <prop oor:name="PosSize" oor:type="oor:int-list"/>
+      <prop oor:name="Update" oor:type="xs:short"/>
+    </group>
+    <set oor:name="Editors" oor:node-type="EditorSet"/>
+    <set oor:name="Logs" oor:node-type="LogSet"/>
     <set oor:name="Urls" oor:node-type="UrlSet"/>
     <set oor:name="Scopes" oor:node-type="ScopeSet"/>
     <set oor:name="Providers" oor:node-type="ProviderSet"/>
