@@ -50,6 +50,16 @@
     <value xml:lang="en">_en</value>
     <value xml:lang="fr">_fr</value>
   </prop>
+  <node oor:name="Setup" oor:op="fuse">
+    <prop oor:name="PosSize">
+      <value>-1 -1 -1 -1</value>
+    </prop>
+    <prop oor:name="Update">
+      <value>0</value>
+    </prop>
+  </node>
+  <node oor:name="Editors"/>
+  <node oor:name="Logs"/>
   <node oor:name="Urls">
     <!-- SMTP & IMAP hostname Urls ******************************************************************************** -->
     <node oor:name="gmail.googleapis.com" oor:op="fuse">

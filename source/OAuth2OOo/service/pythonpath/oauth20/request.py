@@ -28,7 +28,6 @@
 """
 
 import uno
-import unohelper
 
 from com.sun.star.logging.LogLevel import INFO
 from com.sun.star.logging.LogLevel import SEVERE
@@ -36,34 +35,33 @@ from com.sun.star.logging.LogLevel import SEVERE
 from com.sun.star.ucb.ConnectionMode import ONLINE
 from com.sun.star.ucb.ConnectionMode import OFFLINE
 
-from com.sun.star.rest.HTTPStatusCode import CREATED
-from com.sun.star.rest.HTTPStatusCode import OK
+from com.sun.star.rest.HTTPStatusCode import CREATED  # noqa
+from com.sun.star.rest.HTTPStatusCode import OK       # noqa
 
-from com.sun.star.rest import FileNotFoundException
-from com.sun.star.rest import HTTPException
-from com.sun.star.rest import RequestException
+from com.sun.star.rest import FileNotFoundException   # noqa
+from com.sun.star.rest import RequestException        # noqa
 
-from com.sun.star.rest.ParameterType import JSON
-from com.sun.star.rest.ParameterType import HEADER
+from com.sun.star.rest.ParameterType import JSON      # noqa
+from com.sun.star.rest.ParameterType import HEADER    # noqa
 
 from com.sun.star.connection import NoConnectException
 
-from com.sun.star.rest import ConnectionException
-from com.sun.star.rest import ConnectTimeoutException
-from com.sun.star.rest import ReadTimeoutException
-
 from .requestresponse import execute
 from .requestresponse import getDuration
-from .requestresponse import getExceptionMessage
 from .requestresponse import raiseHTTPException
 from .requestresponse import raiseRequestException
 from .requestresponse import InputStream
 from .requestresponse import RequestResponse
 
-from .unotool import getSimpleFile
+from .unotool.helper import getSimpleFile
 
-from requests.exceptions import HTTPError
-from requests.exceptions import RequestException as RequestError
+from .config.configuration import State
+try:
+    from requests.exceptions import HTTPError
+    from requests.exceptions import RequestException as RequestError
+except TypeError as e:
+    State.restart = True
+
 import time
 from datetime import timedelta
 import re
@@ -81,7 +79,7 @@ def download(ctx, source, logger, session, parameter, url, timeout, chunk, retry
         try:
             response = execute(ctx, source, session, cls, mtd, parameter, timeout, True)
         except RequestException as e:
-            logger.logprb(SEVERE, cls, mtd, 122, parameter.Name, traceback.format_exc())
+            logger.logr(SEVERE, 30202, parameter.Name, traceback.format_exc())
             if not retry > 0:
                 stream.closeOutput()
                 raise e
@@ -92,23 +90,22 @@ def download(ctx, source, logger, session, parameter, url, timeout, chunk, retry
                     for buffer in response.iter_content(chunk, False):
                         stream.writeBytes(uno.ByteSequence(buffer))
                 except RequestError as e:
-                    logger.logprb(SEVERE, cls, mtd, 122, parameter.Name, traceback.format_exc())
+                    logger.logr(SEVERE, 30202, parameter.Name, traceback.format_exc())
                     if not retry > 0:
                         stream.closeOutput()
-                        raiseRequestException(ctx, source, cls, mtd, parameter.Name, 123, e)
-                    print('request.download() Download ERROR')
-                    range = 'bytes=%s-' % stream.getLength()
-                    parameter.setHeader('Range', range)
+                        raiseRequestException(ctx, source, cls, mtd, parameter.Name, 30203, e)
+                    rang = 'bytes=%s-' % stream.getLength()
+                    parameter.setHeader('Range', rang)
                     time.sleep(delay)
                 else:
                     d = getDuration(response.elapsed)
-                    logger.logprb(INFO, cls, mtd, 121, url, d.Hours, d.Minutes, d.Seconds, d.NanoSeconds)
+                    logger.logr(INFO, 30201, url, d.Hours, d.Minutes, d.Seconds, d.NanoSeconds)
                     retry = 0
                     downloaded = True
             else:
                 if not retry > 0:
                     stream.closeOutput()
-                    _raiseResponseException(ctx, source, cls, mtd, 123, parameter, response)
+                    _raiseResponseException(ctx, source, cls, mtd, 30203, parameter, response)
                 time.sleep(delay)
     stream.closeOutput()
     return downloaded
@@ -137,17 +134,17 @@ def upload(ctx, source, logger, session, parameter, url, timeout, chunk, retry, 
                 length, data = stream.readBytes(None, chunk)
                 if uploader.uploadRange(start, length, data):
                     delta = uploader.Elapsed
-                    logger.logprb(INFO, cls, mtd, 131, url, uploader.Count, delta.Hours, delta.Minutes, delta.Seconds, delta.NanoSeconds)
+                    logger.logr(INFO, 30301, url, uploader.Count, delta.Hours, delta.Minutes, delta.Seconds, delta.NanoSeconds)
                     retry = 0
                     response = uploader.Response
                 else:
                     start = uploader.NextRange
             except RequestException as e:
                 retry -= 1
-                logger.logprb(SEVERE, cls, mtd, 133, parameter.Name, traceback.format_exc())
+                logger.logr(SEVERE, 30302, parameter.Name, e.__class__.__name__, traceback.format_exc())
                 if not retry > 0:
                     stream.closeInput()
-                    raise e
+                    raise
                 time.sleep(delay)
     # TODO: As the given parameter is not resumable we do a normal upload
     else:
@@ -155,12 +152,12 @@ def upload(ctx, source, logger, session, parameter, url, timeout, chunk, retry, 
         try:
             upload = execute(ctx, source, session, cls, mtd, parameter, timeout, True)
         except RequestException as e:
-            logger.logprb(SEVERE, cls, mtd, 133, parameter.Name, traceback.format_exc())
+            logger.logr(SEVERE, 30302, parameter.Name, e.__class__.__name__, traceback.format_exc())
             stream.closeInput()
-            raise e
+            raise
         else:
             delta = getDuration(upload.elapsed)
-            logger.logprb(INFO, cls, mtd, 131, url, 1, delta.Hours, delta.Minutes, delta.Seconds, delta.NanoSeconds)
+            logger.logr(INFO, 30301, url, 1, delta.Hours, delta.Minutes, delta.Seconds, delta.NanoSeconds)
             response = RequestResponse(ctx, parameter, upload)
     stream.closeInput()
     return response
@@ -185,21 +182,24 @@ class Uploader():
     @property
     def NextRange(self):
         return self._getNextRange()
+
     @property
     def Count(self):
         return self._count
+
     @property
     def Elapsed(self):
         return getDuration(self._delta)
+
     @property
     def Response(self):
         return self._response
 
     def uploadRange(self, start, length, data):
         self._parameter.Data = data
-        end = start + length -1
-        range = 'bytes %s-%s/%s' % (start, end, self._size)
-        self._parameter.setHeader('Content-Range', range)
+        end = start + length - 1
+        rang = 'bytes %s-%s/%s' % (start, end, self._size)
+        self._parameter.setHeader('Content-Range', rang)
         response = execute(self._ctx, self._source, self._session, self._cls, self._mtd, self._parameter, self._timeout)
         self._status = response.status_code
         self._delta += response.elapsed
@@ -210,7 +210,7 @@ class Uploader():
         if self._status == self._parameter.RangeStatus and self._hasRange(response):
             response.close()
             return False
-        _raiseResponseException(self._ctx, self._source, self._cls, self._mtd, 134, self._parameter, response)
+        _raiseResponseException(self._ctx, self._source, self._cls, self._mtd, 30303, self._parameter, response)
 
     def _hasRange(self, response):
         if self._regex is not None:
@@ -223,12 +223,12 @@ class Uploader():
     def _hasDataRange(self, data):
         self._range = matched = None
         if self._parameter.RangeField in data:
-            range = data.get(self._parameter.RangeField)
+            rang = data.get(self._parameter.RangeField)
             # FIXME: Some provider like Microsoft give a Range as a JSON list
             # FIXME: if so we only get the first value
-            if isinstance(range, list):
-                range = range[0]
-            matched = self._regex.search(range)
+            if isinstance(rang, list):
+                rang = rang[0]
+            matched = self._regex.search(rang)
             if matched:
                 self._range = matched.group(1)
         return self._range is not None
@@ -248,6 +248,7 @@ def getSessionMode(ctx, host, port=80):
         mode = ONLINE
     return mode
 
+
 def getInputStream(ctx, source, session, cls, mtd, parameter, timeout, chunk, decode):
     response = execute(ctx, source, session, cls, mtd, parameter, timeout, True)
     return InputStream(response, chunk, decode)
@@ -260,4 +261,3 @@ def _raiseResponseException(ctx, source, cls, mtd, code, parameter, response):
         raiseHTTPException(ctx, source, cls, mtd, parameter.Name, code, e)
     else:
         raiseRequestException(ctx, source, cls, mtd, parameter.Name, code, e)
-
