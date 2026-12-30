@@ -4,25 +4,11 @@
 """
 ╔════════════════════════════════════════════════════════════════════════════════════╗
 ║                                                                                    ║
-║   Copyright (c) 2020-25 https://prrvchr.github.io                                  ║
+║   Copyright (c) 2020-26 https://prrvchr.github.io                                  ║
 ║                                                                                    ║
-║   Permission is hereby granted, free of charge, to any person obtaining            ║
-║   a copy of this software and associated documentation files (the "Software"),     ║
-║   to deal in the Software without restriction, including without limitation        ║
-║   the rights to use, copy, modify, merge, publish, distribute, sublicense,         ║
-║   and/or sell copies of the Software, and to permit persons to whom the Software   ║
-║   is furnished to do so, subject to the following conditions:                      ║
-║                                                                                    ║
-║   The above copyright notice and this permission notice shall be included in       ║
-║   all copies or substantial portions of the Software.                              ║
-║                                                                                    ║
-║   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,                  ║
-║   EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES                  ║
-║   OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.        ║
-║   IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY             ║
-║   CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,             ║
-║   TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE       ║
-║   OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.                                    ║
+║   This Source Code Form is subject to the terms of the Mozilla Public              ║
+║   License, v. 2.0. If a copy of the MPL was not distributed with this              ║
+║   file, You can obtain one at https://mozilla.org/MPL/2.0/.                        ║
 ║                                                                                    ║
 ╚════════════════════════════════════════════════════════════════════════════════════╝
 """
@@ -77,9 +63,9 @@ class Wizard(unohelper.Base,
         self._controller = None
         self._closed = False
         self._model = WizardModel(ctx)
-        self._listener = CloseListener(self)
+        self._closelistener = None if modal else CloseListener(self)
         title = self._model.getRoadmapTitle()
-        self._view = WizardView(ctx, WindowHandler(self), self._listener, parent, modal, title, resize, possize)
+        self._view = WizardView(ctx, WindowHandler(self), self._closelistener, parent, modal, title, resize, possize)
         self._view.addItemListener(ItemListener(self))
         self._model.setRoadmapModel(self._view.getRoadmapModel())
 
@@ -88,8 +74,8 @@ class Wizard(unohelper.Base,
         self._queryClosing(ownership)
 
     def notifyClosing(self, source):
-        if self._listener:
-            source.removeCloseListener(self._listener)
+        if self._closelistener:
+            source.removeCloseListener(self._closelistener)
         self._dispose()
 
 # XWizard
@@ -178,11 +164,10 @@ class Wizard(unohelper.Base,
         if not self._isCurrentPathSet():
             self._initPath(0, False)
         self._initPage()
-        if self._view.isModal():
-            status = self._view.execute()
-            self._dispose()
-        else:
-            status = OK
+        if not self._view.isModal():
+            return
+        status = self._view.execute()
+        self._dispose()
         return status
 
 # XInitialization
@@ -223,17 +208,18 @@ class Wizard(unohelper.Base,
         else:
             self._tryToClose()
 
-# JobAsync pure Python methods
+# Indicator pure Python methods
     def getLayout(self):
         return self._view.getLayout()
 
     def getFrame(self):
         return self._view.getFrame()
 
+# JobManager pure Python methods
     def wakeUp(self):
         self._view.toFront()
 
-    def close(self):
+    def terminate(self, _desktop):
         self._view.close()
 
 # Wizard private getter methods

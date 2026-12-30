@@ -4,25 +4,11 @@
 """
 ╔════════════════════════════════════════════════════════════════════════════════════╗
 ║                                                                                    ║
-║   Copyright (c) 2020-25 https://prrvchr.github.io                                  ║
+║   Copyright (c) 2020-26 https://prrvchr.github.io                                  ║
 ║                                                                                    ║
-║   Permission is hereby granted, free of charge, to any person obtaining            ║
-║   a copy of this software and associated documentation files (the "Software"),     ║
-║   to deal in the Software without restriction, including without limitation        ║
-║   the rights to use, copy, modify, merge, publish, distribute, sublicense,         ║
-║   and/or sell copies of the Software, and to permit persons to whom the Software   ║
-║   is furnished to do so, subject to the following conditions:                      ║
-║                                                                                    ║
-║   The above copyright notice and this permission notice shall be included in       ║
-║   all copies or substantial portions of the Software.                              ║
-║                                                                                    ║
-║   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,                  ║
-║   EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES                  ║
-║   OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.        ║
-║   IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY             ║
-║   CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,             ║
-║   TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE       ║
-║   OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.                                    ║
+║   This Source Code Form is subject to the terms of the Mozilla Public              ║
+║   License, v. 2.0. If a copy of the MPL was not distributed with this              ║
+║   file, You can obtain one at https://mozilla.org/MPL/2.0/.                        ║
 ║                                                                                    ║
 ╚════════════════════════════════════════════════════════════════════════════════════╝
 """
@@ -52,12 +38,12 @@ class ReplicatorView():
         self._frame.addCloseListener(listener)
         self._layout = Layout(self._window, **self._getLayouts())
         self._indicator = Indicator(self._frame, self._layout)
-        setWindowPosSize(ctx, window, self._window, possize)
         self._window.addWindowListener(self._layout)
+        setWindowPosSize(ctx, window, self._window, possize)
         self._getShow().State = int(show)
         self._frame.setTitle(title)
-        self._window.setVisible(True)
         window.setVisible(True)
+        self._window.setVisible(True)
 
 # ReplicatorView getter methods
     def getWindow(self):
@@ -81,7 +67,6 @@ class ReplicatorView():
         self._frame.close(True)
 
     def dispose(self):
-        print("ReplicatorView.dispose()")
         if self._indicator:
             self._indicator.dispose()
             self._indicator = None
@@ -102,13 +87,11 @@ class ReplicatorView():
 
 # ReplicatorView private methods
     def _getLayouts(self):
-        return {'rows': self._getRows(),
-                'tops': self._getTops()}
-
-    def _getRows(self):
-        yield self._getShow(), self._getLogButton()
+        return {'tops': self._getTops()}
 
     def _getTops(self):
+        yield self._getShow()
+        yield self._getLogButton()
         yield self._getCloseButton()
 
 # ReplicatorView private control methods

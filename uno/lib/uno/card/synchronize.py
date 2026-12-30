@@ -4,32 +4,16 @@
 """
 ╔════════════════════════════════════════════════════════════════════════════════════╗
 ║                                                                                    ║
-║   Copyright (c) 2020-25 https://github.io                                  ║
+║   Copyright (c) 2020-26 https://prrvchr.github.io                                  ║
 ║                                                                                    ║
-║   Permission is hereby granted, free of charge, to any person obtaining            ║
-║   a copy of this software and associated documentation files (the "Software"),     ║
-║   to deal in the Software without restriction, including without limitation        ║
-║   the rights to use, copy, modify, merge, publish, distribute, sublicense,         ║
-║   and/or sell copies of the Software, and to permit persons to whom the Software   ║
-║   is furnished to do so, subject to the following conditions:                      ║
-║                                                                                    ║
-║   The above copyright notice and this permission notice shall be included in       ║
-║   all copies or substantial portions of the Software.                              ║
-║                                                                                    ║
-║   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,                  ║
-║   EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES                  ║
-║   OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.        ║
-║   IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY             ║
-║   CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,             ║
-║   TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE       ║
-║   OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.                                    ║
+║   This Source Code Form is subject to the terms of the Mozilla Public              ║
+║   License, v. 2.0. If a copy of the MPL was not distributed with this              ║
+║   file, You can obtain one at https://mozilla.org/MPL/2.0/.                        ║
 ║                                                                                    ║
 ╚════════════════════════════════════════════════════════════════════════════════════╝
 """
 
 from com.sun.star.uno import Exception as UnoException
-
-from .database import DataBase
 
 from .provider import Provider
 
@@ -37,21 +21,19 @@ from .runner.task import Task
 
 from .unotool.resource import Resource
 
-from .lib.users import Users
-
 from time import sleep
 
 
 class Synchronize(Task):
-    def __init__(self, ctx, callback, logger):
+    def __init__(self, ctx, callback, database, users, *, logger, source, **_kwargs):
         super().__init__(ctx, 'Synchronize', callback)
+        self._database = database
+        self._users = users
         self._logger = logger
-        self._users = Users()
         self._snapshot = []
-        self._database = None
         self._provider = None
         self.total = 3
-        size = len(self._users)
+        size = users.countSession()
         self._card = {'users': 0, 'pages': 0, 'count': 0}
         self._group = {'users': 0, 'pages': 0, 'count': 0}
         self._resources = {1: Resource(10101, lambda _: (size, )),
@@ -59,29 +41,24 @@ class Synchronize(Task):
                            4: Resource(10104),
                            5: Resource(10105),
                            6: Resource(10106)}
-        self.steps = self._getSteps(ctx, size)
+        self.steps = self._getSteps(ctx, source, size)
 
-    def _getSteps(self, ctx, size):
-        yield self._getStepGetStepCount(ctx, size)
+    def _getSteps(self, ctx, source, size):
+        yield self._getStepGetStepCount(ctx, source, size)
         yield from self._getSubSteps()
         yield self.getStepFinalize()
 
-    def stepGetStepCount(self, ctx):
-        if self._database is None:
-            self._database = DataBase(ctx)
+    def stepGetStepCount(self, ctx, source):
         if self._provider is None:
-            self._provider = Provider(ctx, self._database)
+            self._provider = Provider(ctx, self._database, source)
         self._snapshot = [(user, user.hasSession(), user.isOffLine(), list(user.getBooks())) for user in self._users.getUsers()]
         self.total += sum(1 for _ in self._getSubSteps()) - 1
 
     def stepFinalize(self):
-        if self._database:
-            self._database.dispose()
-        self._database = None
         self._snapshot.clear()
 
-    def _getStepGetStepCount(self, ctx, size):
-        return 10201, (size, ), self.stepGetStepCount, ctx
+    def _getStepGetStepCount(self, ctx, source, size):
+        return 10201, (size, ), self.stepGetStepCount, ctx, source
 
     def getStepFinalize(self):
         return 10204, (), self.stepFinalize

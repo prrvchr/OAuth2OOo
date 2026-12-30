@@ -4,25 +4,11 @@
 """
 ╔════════════════════════════════════════════════════════════════════════════════════╗
 ║                                                                                    ║
-║   Copyright (c) 2020-25 https://prrvchr.github.io                                  ║
+║   Copyright (c) 2020-26 https://prrvchr.github.io                                  ║
 ║                                                                                    ║
-║   Permission is hereby granted, free of charge, to any person obtaining            ║
-║   a copy of this software and associated documentation files (the "Software"),     ║
-║   to deal in the Software without restriction, including without limitation        ║
-║   the rights to use, copy, modify, merge, publish, distribute, sublicense,         ║
-║   and/or sell copies of the Software, and to permit persons to whom the Software   ║
-║   is furnished to do so, subject to the following conditions:                      ║
-║                                                                                    ║
-║   The above copyright notice and this permission notice shall be included in       ║
-║   all copies or substantial portions of the Software.                              ║
-║                                                                                    ║
-║   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,                  ║
-║   EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES                  ║
-║   OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.        ║
-║   IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY             ║
-║   CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,             ║
-║   TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE       ║
-║   OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.                                    ║
+║   This Source Code Form is subject to the terms of the Mozilla Public              ║
+║   License, v. 2.0. If a copy of the MPL was not distributed with this              ║
+║   file, You can obtain one at https://mozilla.org/MPL/2.0/.                        ║
 ║                                                                                    ║
 ╚════════════════════════════════════════════════════════════════════════════════════╝
 """
@@ -58,6 +44,8 @@ from com.sun.star.ucb import XContentCreator
 
 from com.sun.star.logging.LogLevel import INFO
 from com.sun.star.logging.LogLevel import SEVERE
+
+from .users import Users
 
 from ..unotool.unolib import PropertySetInfo
 
@@ -236,15 +224,12 @@ class Content(unohelper.Base,
             self._logger.logr(SEVERE, 110502, e.__class__.__name__, traceback.format_exc())
 
     def getContentType(self):
-        print("Content.getContentType() 1")
         return self._metadata.get('ContentType')
 
     def addContentEventListener(self, listener):
-        print("Content.addContentEventListener() 1")
         self._contentListeners.append(listener)
 
     def removeContentEventListener(self, listener):
-        print("Content.removeContentEventListener() 1")
         if listener in self._contentListeners:
             self._contentListeners.remove(listener)
 
@@ -287,6 +272,7 @@ class Content(unohelper.Base,
                 sink = hasInterface(iput, 'com.sun.star.io.XActiveDataSink')
                 stream = hasInterface(iput, 'com.sun.star.io.XActiveDataStreamer')
                 if not isreadonly and stream:
+                    Users().registerUrl(self._ctx, self._user, self._identifier)
                     iput.setStream(sf.openFileReadWrite(url))
                 elif sink:
                     iput.setInputStream(sf.openFileRead(url))
@@ -315,8 +301,10 @@ class Content(unohelper.Base,
                     self._metadata['MediaType'] = mediatype
 
             if self._user.insertNewContent(self._authority, self._metadata):
-                # Need to consum the new Identifier if needed...
+                # Need to consume the new Identifier if needed...
                 self._user.deleteNewIdentifier(self.Id)
+                if self.IsDocument:
+                    Users().registerUrl(self._ctx, self._user, self._identifier)
 
         elif command.Name == 'transfer':
             # see github/libreoffice/ucb/source/core/ucbcmds.cxx
@@ -356,6 +344,8 @@ class Content(unohelper.Base,
             size = sf.getSize(target)
             self._logger.logr(INFO, 110205, self._identifier, size)
             self._user.updateContent(itemid, 'Size', size)
+            url = self._user.getContentIdentifier(self._authority, self.Path, newtitle)
+            Users().registerUrl(self._ctx, self._user, url)
             if move:
                 # TODO: must delete object
                 pass

@@ -4,25 +4,11 @@
 """
 ╔════════════════════════════════════════════════════════════════════════════════════╗
 ║                                                                                    ║
-║   Copyright (c) 2020-25 https://prrvchr.github.io                                  ║
+║   Copyright (c) 2020-26 https://prrvchr.github.io                                  ║
 ║                                                                                    ║
-║   Permission is hereby granted, free of charge, to any person obtaining            ║
-║   a copy of this software and associated documentation files (the "Software"),     ║
-║   to deal in the Software without restriction, including without limitation        ║
-║   the rights to use, copy, modify, merge, publish, distribute, sublicense,         ║
-║   and/or sell copies of the Software, and to permit persons to whom the Software   ║
-║   is furnished to do so, subject to the following conditions:                      ║
-║                                                                                    ║
-║   The above copyright notice and this permission notice shall be included in       ║
-║   all copies or substantial portions of the Software.                              ║
-║                                                                                    ║
-║   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,                  ║
-║   EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES                  ║
-║   OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.        ║
-║   IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY             ║
-║   CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,             ║
-║   TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE       ║
-║   OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.                                    ║
+║   This Source Code Form is subject to the terms of the Mozilla Public              ║
+║   License, v. 2.0. If a copy of the MPL was not distributed with this              ║
+║   file, You can obtain one at https://mozilla.org/MPL/2.0/.                        ║
 ║                                                                                    ║
 ╚════════════════════════════════════════════════════════════════════════════════════╝
 """
@@ -37,11 +23,11 @@ from .replicatormodel import ReplicatorModel
 
 from .replicatorview import ReplicatorView
 
-from .replicatorhandler import CloseListener
+from .replicatorhandler import ReplicatorListener
 
 from .replicatorhandler import ReplicatorHandler
 
-from ...lib.users import Users
+from ...database import DataBase
 
 from ...logger.logwrapper import LogWrapper
 
@@ -57,6 +43,8 @@ from ...unotool.callback import CallBack
 
 from ...unotool.jobmanager import JobManager
 
+from ...dbtool.helper import currentDateTimeInTZ
+
 from ...logger.helper import showLogger
 
 from ...unotool.helper import getCallBack
@@ -68,23 +56,25 @@ from threading import Timer
 
 
 class ReplicatorManager(JobManager):
-    def __init__(self, ctx, job, dispatch=None, **_kwargs):
+    def __init__(self, ctx, job, users=None, dispatch=None, **_kwargs):
         super().__init__(ctx)
         self._job = job
+        self._users = users
         self._dispatch = dispatch
-        self._model = ReplicatorModel(ctx)
+        self._timer = None
+        self._started = False
         self._running = False
         self._pending = False
         self._cancel = Cancel()
-        self._timer = None
         self._indicator = None
-        self._closelistener = CloseListener(ctx, self)
-        self._view = ReplicatorView(ctx, ReplicatorHandler(ctx, self), self._closelistener, *self._model.getViewData())
+        self._model = ReplicatorModel(ctx)
+        self._listener = ReplicatorListener(ctx, self)
+        self._view = ReplicatorView(ctx, ReplicatorHandler(ctx, self), self._listener, *self._model.getViewData())
         self._logger = LogWrapper(ctx, g_synclog, 'Replicator')
+        self._database = DataBase(ctx, logger=self._logger)
         self._callback = CallBack(self._startReplicator)
         self._asyncCall = getCallBack(ctx)
-        self._logger.logr(INFO, 10101)
-        self._startReplicator()
+        self._start()
 
 # ManagerJob methods
     def wakeUp(self):
@@ -97,8 +87,7 @@ class ReplicatorManager(JobManager):
             self._pending = True
         else:
             # Waiting on the timer: cancel it and start immediately
-            self._cancelTimer()
-            self._call()
+            self._start()
 
     def terminate(self, desktop):
         self._shutDown()
@@ -115,7 +104,7 @@ class ReplicatorManager(JobManager):
         self._dispose()
 
     def notifyClosing(self, source):
-        source.removeCloseListener(self._closelistener)
+        source.removeCloseListener(self._listener)
         self._view.dispose()
         if self._desktop:
             desktop = self._desktop
@@ -137,6 +126,7 @@ class ReplicatorManager(JobManager):
             self._view.resetIndicator(self._indicator)
             self._indicator = None
         if self._cancel.isSet():
+            self._logger.logr(INFO, 10201)
             self._close()
         else:
             self._view.setLabelState(self._model.getLabelState(0))
@@ -145,25 +135,29 @@ class ReplicatorManager(JobManager):
                 self._view.getWindow().toFront()
             if self._pending:
                 self._pending = False
-                self._call()
-            elif Users().hasSession():
-                self._timer = Timer(self._model.getTimeout(), self._call)
-                self._timer.daemon = True
-                self._timer.start()
+                self._start()
+            elif self._users.hasSession():
+                self._start(self._model.getTimeout())
             else:
+                self._logger.logr(INFO, 10202)
                 self.closeReplicator()
 
-    def _startReplicator(self):
+    def _startReplicator(self, timestamp):
         if self._running or self._cancel.isSet():
             return
-        if not Users().hasSession():
+        if not self._users.hasSession():
+            self._logger.logr(INFO, 10102)
             self.closeReplicator()
             return
+        if not self._started:
+            self._started = True
+            self._logger.logr(INFO, 10101)
         self._running = True
         self._cancelTimer()
         self._view.setLabelState(self._model.getLabelState(1))
         self._indicator = self._view.getIndicator()
-        task = Synchronize(self._ctx, self.onReplicatorEnd, self._logger)
+        task = Synchronize(self._ctx, self.onReplicatorEnd, self._database, self._users,
+                           logger=self._logger, source=self._job, end=timestamp)
         runner = Runner(self._ctx, task, self._cancel, self._indicator, self._logger)
         runner.start()
 
@@ -179,9 +173,11 @@ class ReplicatorManager(JobManager):
         self._cancelTimer()
 
     def _dispose(self):
-        self._logger.logr(INFO, 10201)
         self._model.savePosSize(getWindowPosSize(self._view.getWindow()))
         self._model.saveSetting(self._view.getViewData())
+        if self._database:
+            self._database.dispose()
+            self._database = None
         if self._job:
             self._job.removeManager()
             self._job = None
@@ -191,5 +187,13 @@ class ReplicatorManager(JobManager):
             self._timer.cancel()
             self._timer = None
 
+    def _start(self, delay=0.5):
+        self._cancelTimer()
+        self._timer = Timer(delay, self._call)
+        self._timer.daemon = True
+        self._timer.start()
+
     def _call(self):
-        self._asyncCall.addCallback(self._callback, None)
+        timestamp = currentDateTimeInTZ()
+        self._users.drainEvents(self._ctx)
+        self._asyncCall.addCallback(self._callback, timestamp)

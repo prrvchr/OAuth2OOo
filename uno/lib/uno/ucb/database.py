@@ -4,25 +4,11 @@
 """
 ╔════════════════════════════════════════════════════════════════════════════════════╗
 ║                                                                                    ║
-║   Copyright (c) 2020-25 https://prrvchr.github.io                                  ║
+║   Copyright (c) 2020-26 https://prrvchr.github.io                                  ║
 ║                                                                                    ║
-║   Permission is hereby granted, free of charge, to any person obtaining            ║
-║   a copy of this software and associated documentation files (the "Software"),     ║
-║   to deal in the Software without restriction, including without limitation        ║
-║   the rights to use, copy, modify, merge, publish, distribute, sublicense,         ║
-║   and/or sell copies of the Software, and to permit persons to whom the Software   ║
-║   is furnished to do so, subject to the following conditions:                      ║
-║                                                                                    ║
-║   The above copyright notice and this permission notice shall be included in       ║
-║   all copies or substantial portions of the Software.                              ║
-║                                                                                    ║
-║   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,                  ║
-║   EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES                  ║
-║   OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.        ║
-║   IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY             ║
-║   CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,             ║
-║   TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE       ║
-║   OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.                                    ║
+║   This Source Code Form is subject to the terms of the Mozilla Public              ║
+║   License, v. 2.0. If a copy of the MPL was not distributed with this              ║
+║   file, You can obtain one at https://mozilla.org/MPL/2.0/.                        ║
 ║                                                                                    ║
 ╚════════════════════════════════════════════════════════════════════════════════════╝
 """
@@ -37,7 +23,7 @@ from com.sun.star.sdbc.DataType import VARCHAR
 
 from .dbtool.array import Array
 
-from .unotool.helper import generateUuid
+from .dbinit import getDataBaseUrl
 
 from .dbqueries import getSqlQuery
 
@@ -51,23 +37,25 @@ from .dbtool.helper import getDataFromResult
 
 from .logger.helper import getLogger
 
+from .unotool.helper import generateUuid
+
 from .dbtool.configuration import g_role
 
-from .configuration import g_defaultlog
+from .configuration import g_errorlog
 
 import os
 import traceback
 
 
 class DataBase():
-    def __init__(self, ctx, url, user='', pwd=''):
+    def __init__(self, ctx, *, user='', pwd='', **_kwargs):
         try:
             self._ctx = ctx
-            self._url = url
-            connection = getDriverConnection(ctx, url, user, pwd, infos=getConnectionInfos(ctx))
+            self._url = getDataBaseUrl(ctx)
+            connection = getDriverConnection(ctx, self._url, user, pwd, infos=getConnectionInfos(ctx))
             self._statement = connection.createStatement()
         except Exception as e:
-            getLogger(ctx, g_defaultlog).logr(SEVERE, 80101, e.__class_.__name__, traceback.format_exc())
+            getLogger(ctx, g_errorlog).logr(SEVERE, 80101, e.__class__.__name__, traceback.format_exc())
 
     @property
     def Url(self):
@@ -93,7 +81,6 @@ class DataBase():
         return createUser(self.Connection, name, password, g_role)
 
     def selectUser(self, name):
-        print("DataBase.selectUser() name: %s" % name)
         user = None
         select = self._getCall('getUser')
         select.setString(1, name)
@@ -422,7 +409,6 @@ class DataBase():
         metadata.insertValue('ParentToRemove', set(old) - set(new))
 
     def updateItemId(self, userid, newid, oldid):
-        print("DataBase.updateItemId () NewId: %s - OldId: %s" % (newid, oldid))
         update = self._getCall('updateItemId')
         update.setString(1, newid)
         update.setString(2, userid)
@@ -450,7 +436,7 @@ class DataBase():
             mx = 2 ** 32 / 2 - 1
             if size > mx:
                 size = min(size, mx)
-                getLogger(self._ctx, g_defaultlog).logr(SEVERE, 80201, os.name, item.get('Size'), size)
+                getLogger(self._ctx, g_errorlog).logr(SEVERE, 80201, os.name, item.get('Size'), size)
         call.setLong(10, size)
         call.setString(11, item.get('Link'))
         call.setBoolean(12, item.get('Trashed'))

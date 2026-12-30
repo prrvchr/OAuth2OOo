@@ -4,25 +4,11 @@
 """
 ╔════════════════════════════════════════════════════════════════════════════════════╗
 ║                                                                                    ║
-║   Copyright (c) 2020-25 https://prrvchr.github.io                                  ║
+║   Copyright (c) 2020-26 https://prrvchr.github.io                                  ║
 ║                                                                                    ║
-║   Permission is hereby granted, free of charge, to any person obtaining            ║
-║   a copy of this software and associated documentation files (the "Software"),     ║
-║   to deal in the Software without restriction, including without limitation        ║
-║   the rights to use, copy, modify, merge, publish, distribute, sublicense,         ║
-║   and/or sell copies of the Software, and to permit persons to whom the Software   ║
-║   is furnished to do so, subject to the following conditions:                      ║
-║                                                                                    ║
-║   The above copyright notice and this permission notice shall be included in       ║
-║   all copies or substantial portions of the Software.                              ║
-║                                                                                    ║
-║   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,                  ║
-║   EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES                  ║
-║   OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.        ║
-║   IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY             ║
-║   CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,             ║
-║   TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE       ║
-║   OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.                                    ║
+║   This Source Code Form is subject to the terms of the Mozilla Public              ║
+║   License, v. 2.0. If a copy of the MPL was not distributed with this              ║
+║   file, You can obtain one at https://mozilla.org/MPL/2.0/.                        ║
 ║                                                                                    ║
 ╚════════════════════════════════════════════════════════════════════════════════════╝
 """
@@ -100,9 +86,10 @@ class ViewHandler(BaseHandler):
     def __init__(self, ctx, callback, level=ALL, delay=0.05):
         super().__init__(ctx, level)
         self._callback = callback
-        self._delay = delay
         self._async = getCallBack(ctx)
+        self._call = ViewCallback(self.flush)
         self._lock = Lock()
+        self._delay = delay
         self._buffer = []
         self._reset = False
         self._scheduled = False
@@ -134,22 +121,12 @@ class ViewHandler(BaseHandler):
             self._callback(text, reset)
         with self._lock:
             self._scheduled = False
-            # Si de nouveaux logs sont arrivés pendant l'affichage VCL, on replanifie un flush
+            # If new logs have arrived during VCL display, reschedule a flush
             if self._buffer:
                 self._scheduled = True
                 self._timer = Timer(self._delay, self._scheduleAsync)
                 self._timer.daemon = True
                 self._timer.start()
-
-    def flush1(self):
-        with self._lock:
-            text = ''.join(self._buffer)
-            reset = self._reset
-            self._buffer.clear()
-            self._reset = False
-            self._scheduled = False
-        if (text or reset) and self._callback:
-            self._callback(text, reset)
 
     def dispose(self):
         with self._lock:
@@ -171,7 +148,7 @@ class ViewHandler(BaseHandler):
 
     def _scheduleAsync(self):
         if self._callback:
-            self._async.addCallback(ViewCallback(self.flush), None)
+            self._async.addCallback(self._call, None)
 
 
 class ViewCallback(unohelper.Base,
