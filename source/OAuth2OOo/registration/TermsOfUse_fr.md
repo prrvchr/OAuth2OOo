@@ -30,8 +30,8 @@ le modifier selon les termes (à votre choix):
 - La GNU **[Lesser General Public License][5]** publiée par La Free Software Foundation,
 soit la version 3 de la Licence, soit (selon votre choix) toute version ultérieure.
 
-[1]: <https://prrvchr.github.io/OAuth2OOo/source/OAuth2OOo/registration/TermsOfUse_en>
-[2]: <https://prrvchr.github.io/OAuth2OOo/source/OAuth2OOo/registration/PrivacyPolicy_fr>
-[3]: <https://prrvchr.github.io/OAuth2OOo/README_fr>
+[1]: <TermsOfUse_en.md>
+[2]: <PrivacyPolicy_fr.md>
+[3]: <../../../README_fr.md>
 [4]: <http://mozilla.org/MPL/2.0/>
 [5]: <http://www.gnu.org/licenses/lgpl-3.0.html>

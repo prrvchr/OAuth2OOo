@@ -1,11 +1,16 @@
-export function getParameter(name, value) {
-    var parameter = value, tmp = [];
-    var items = location.search.substr(1).split('&');
-    for (var i = 0; i < items.length; i++) {
-        tmp = items[i].split('=');
-        if (tmp.length === 2 && tmp[0] === name) {
-            parameter = decodeURIComponent(tmp[1]);
-        }
-    }
-    return parameter;
+/*
+╔════════════════════════════════════════════════════════════════════════════════════╗
+║                                                                                    ║
+║   Copyright (c) 2020-26 https://prrvchr.github.io                                  ║
+║                                                                                    ║
+║   This Source Code Form is subject to the terms of the Mozilla Public              ║
+║   License, v. 2.0. If a copy of the MPL was not distributed with this              ║
+║   file, You can obtain one at https://mozilla.org/MPL/2.0/.                        ║
+║                                                                                    ║
+╚════════════════════════════════════════════════════════════════════════════════════╝
+*/
+
+export function getParameter(name, defaultValue = '') {
+    const params = new URLSearchParams(window.location.search);
+    return params.get(name) ?? defaultValue;
 }
