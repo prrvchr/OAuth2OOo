@@ -3,13 +3,105 @@ baseurl: "/OAuth2OOo"
 remote_theme: prrvchr/minimalist
 include:
   - uno/doc/setup/
+exclude:
+  - "source/OAuth2OOo/service/"
+  - uno/dialog/
+  - uno/lib/
+  - uno/rdb/
+  - uno/resource/
 plugins:
+  - jekyll-optional-front-matter
+  - jekyll-relative-links
   - jekyll-redirect-from
   - jekyll-remote-theme
   - jekyll-sitemap
   - jekyll-seo-tag
   - jemoji
-  - jekyll-redirect-from
+defaults:
+  - scope:
+      path: ""
+    values:
+      layout: default
+  - scope:
+      path: "README.md"
+    values:
+      title: "OAuth2OOo documentation (English)"
+      permalink: /
+      redirect_from:
+        - /README
+        - /README.html
+  - scope:
+      path: "README_fr.md"
+    values:
+      title: "OAuth2OOo documentation (Français)"
+      permalink: /fr/
+      redirect_from:
+        - /README_fr
+        - /README_fr.html
+  - scope:
+      path: "CHANGELOG.md"
+    values:
+      title: "OAuth2OOo changelog (English)"
+      permalink: /changelog/
+      redirect_from:
+        - /CHANGELOG
+        - /CHANGELOG.html
+  - scope:
+      path: "CHANGELOG_fr.md"
+    values:
+      title: "OAuth2OOo changelog (Français)"
+      permalink: /changelog/fr/
+      redirect_from:
+        - /CHANGELOG_fr
+        - /CHANGELOG_fr.html
+  - scope:
+      path: "CONFIGURATION.md"
+    values:
+      title: "OAuth2OOo configuration (English)"
+      permalink: /configuration/
+      redirect_from:
+        - /CONFIGURATION
+        - /CONFIGURATION.html
+  - scope:
+      path: "CONFIGURATION_fr.md"
+    values:
+      title: "OAuth2OOo configuration (Français)"
+      permalink: /configuration/fr/
+      redirect_from:
+        - /CONFIGURATION_fr
+        - /CONFIGURATION_fr.html
+  - scope:
+      path: "source/OAuth2OOo/registration/TermsOfUse_en.md"
+    values:
+      title: "Terms of Use (English)"
+      permalink: /terms-of-use/
+      redirect_from:
+        - /source/OAuth2OOo/registration/TermsOfUse_en
+        - /source/OAuth2OOo/registration/TermsOfUse_en.html
+  - scope:
+      path: "source/OAuth2OOo/registration/TermsOfUse_fr.md"
+    values:
+      title: "Conditions d'utilisation (Français)"
+      permalink: /terms-of-use/fr/
+      redirect_from:
+        - /source/OAuth2OOo/registration/TermsOfUse_fr
+        - /source/OAuth2OOo/registration/TermsOfUse_fr.html
+  - scope:
+      path: "source/OAuth2OOo/registration/PrivacyPolicy_en.md"
+    values:
+      title: "Data Protection Policy (English)"
+      permalink: /privacy-policy/
+      redirect_from:
+        - /source/OAuth2OOo/registration/PrivacyPolicy_en
+        - /source/OAuth2OOo/registration/PrivacyPolicy_en.html
+  - scope:
+      path: "source/OAuth2OOo/registration/PrivacyPolicy_fr.md"
+    values:
+      title: "Politique de Protection des Données (Français)"
+      permalink: /privacy-policy/fr/
+      redirect_from:
+        - /source/OAuth2OOo/registration/PrivacyPolicy_fr
+        - /source/OAuth2OOo/registration/PrivacyPolicy_fr.html
 favicon: true
 logo: /img/oauth2.svg
 email: prrvchr@gmail.com
@@ -18,6 +110,9 @@ title: OAuth2OOo
 blank_title: true
 description: The OAuth2.0 protocol, Python Requests and Selenium in a single LibreOffice extension
 sidebar:
+  - name: Home
+    icon: <i class="fa-solid fa-house"></i>
+    link: /
   - name: Download
     icon: <svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" role="img" style="vertical-align:-0.125em;" width="1em" height="1em" preserveAspectRatio="xMidYMid meet" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path stroke-dasharray="14" stroke-dashoffset="14" d="M6 19h12"><animate fill="freeze" attributeName="stroke-dashoffset" begin="0.5s" dur="0.4s" values="14;0"/></path><path stroke-dasharray="18" stroke-dashoffset="18" d="M12 4 h2 v6 h2.5 L12 14.5M12 4 h-2 v6 h-2.5 L12 14.5"><animate fill="freeze" attributeName="stroke-dashoffset" dur="0.4s" values="18;0"/><animate attributeName="d" calcMode="linear" dur="1.5s" keyTimes="0;0.7;1" repeatCount="indefinite" values="M12 4 h2 v6 h2.5 L12 14.5M12 4 h-2 v6 h-2.5 L12 14.5;M12 4 h2 v3 h2.5 L12 11.5M12 4 h-2 v3 h-2.5 L12 11.5;M12 4 h2 v6 h2.5 L12 14.5M12 4 h-2 v6 h-2.5 L12 14.5"/></path></g></svg>
     link: https://github.com/prrvchr/OAuth2OOo/releases/latest/download/OAuth2OOo.oxt
