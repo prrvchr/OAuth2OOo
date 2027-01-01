@@ -4,7 +4,15 @@ remote_theme: prrvchr/minimalist
 include:
   - uno/doc/setup/
 exclude:
-  - "source/OAuth2OOo/service/"
+  - "**/*.dtd"
+  - source/OAuth2OOo/OAuth2OOo/
+  - source/OAuth2OOo/service/
+  - source/OAuth2OOo/dialogs/
+  - source/OAuth2OOo/resource/
+  - source/OAuth2OOo/build/
+  - source/OAuth2OOo/idl/
+  - source/OAuth2OOo/lib/
+  - source/OAuth2OOo/img/
   - uno/dialog/
   - uno/lib/
   - uno/rdb/
