@@ -1,0 +1,22 @@
+language: EN
+strict: false
+working_dir: /src
+
+output:
+  file_path: /reports/fluidattacks-results
+  format: ALL
+
+sast:
+  include:
+    - .
+  exclude:
+    - .github/
+    - "**/.gitrepo"
+    - uno/lib/python/
+
+sca:
+  include:
+    - .
+  exclude:
+    - .github/
+    - "**/.gitrepo"

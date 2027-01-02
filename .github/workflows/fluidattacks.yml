@@ -1,0 +1,58 @@
+name: "Fluid Attacks CASA Scan"
+
+on:
+  push:
+    branches: [ "master" ]
+  pull_request:
+    branches: [ "master" ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  security-events: write
+
+jobs:
+  fluidattacks-scan:
+    name: SAST & SCA Analysis
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Clean all symlinks before analysis
+        run: find . -type l -delete
+
+      - name: Run Fluid Attacks SAST (Code Scan)
+        run: |
+          docker run --rm \
+            -v "${{ github.workspace }}":/src \
+            -v "${{ runner.temp }}":/reports \
+            fluidattacks/sast:latest \
+            sast scan /src/.github/fascan.yml
+
+      - name: Rename SAST outputs
+        run: |
+          mv "${{ runner.temp }}/fluidattacks-results.csv" "${{ runner.temp }}/fluidattacks-sast-results.csv" || true
+          mv "${{ runner.temp }}/fluidattacks-results.sarif" "${{ runner.temp }}/fluidattacks-sast-results.sarif" || true
+
+      - name: Run Fluid Attacks SCA (Dependencies Scan)
+        run: |
+          docker run --rm \
+            -v "${{ github.workspace }}":/src \
+            -v "${{ runner.temp }}":/reports \
+            fluidattacks/sca:latest \
+            sca scan /src/.github/fascan.yml
+
+      - name: Rename SCA outputs
+        run: |
+          mv "${{ runner.temp }}/fluidattacks-results.csv" "${{ runner.temp }}/fluidattacks-sca-results.csv" || true
+          mv "${{ runner.temp }}/fluidattacks-results.sarif" "${{ runner.temp }}/fluidattacks-sca-results.sarif" || true
+
+      - name: Upload CASA Scan Reports (Artifacts)
+        uses: actions/upload-artifact@v4
+        with:
+          name: fluidattacks-casa-reports
+          path: |
+            ${{ runner.temp }}/fluidattacks-sast-results.*
+            ${{ runner.temp }}/fluidattacks-sca-results.*
