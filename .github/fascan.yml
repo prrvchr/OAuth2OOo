@@ -13,6 +13,7 @@ sast:
     - .github/
     - "**/.gitrepo"
     - uno/lib/python/
+    - "**/*.jar"
 
 sca:
   include:
@@ -20,3 +21,4 @@ sca:
   exclude:
     - .github/
     - "**/.gitrepo"
+    - uno/lib/python/pip/_vendor/vendor.txt
