@@ -3,13 +3,14 @@ name: "Fluid Attacks CASA Scan"
 on:
   push:
     branches: [ "master" ]
+    tags: [ "v*" ] # Déclenche aussi lors de la création d'une release/tag
   pull_request:
     branches: [ "master" ]
   workflow_dispatch:
 
 permissions:
-  contents: read
-  security-events: write
+  contents: write        # Nécessaire pour joindre les fichiers aux Releases
+  security-events: write # Nécessaire pour publier dans Security > Code scanning
 
 jobs:
   fluidattacks-scan:
@@ -49,6 +50,7 @@ jobs:
           mv "${{ runner.temp }}/fluidattacks-results.csv" "${{ runner.temp }}/fluidattacks-sca-results.csv" || true
           mv "${{ runner.temp }}/fluidattacks-results.sarif" "${{ runner.temp }}/fluidattacks-sca-results.sarif" || true
 
+      # 1. Artefacts privés (pour vos tests et envois à TAC Security)
       - name: Upload CASA Scan Reports (Artifacts)
         uses: actions/upload-artifact@v7
         with:
@@ -56,3 +58,27 @@ jobs:
           path: |
             ${{ runner.temp }}/fluidattacks-sast-results.*
             ${{ runner.temp }}/fluidattacks-sca-results.*
+
+      # 2. Publication native dans l'onglet GitHub Security > Code scanning
+      - name: Upload SAST SARIF to GitHub Security
+        if: always()
+        uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: ${{ runner.temp }}/fluidattacks-sast-results.sarif
+          category: fluidattacks-sast
+
+      - name: Upload SCA SARIF to GitHub Security
+        if: always()
+        uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: ${{ runner.temp }}/fluidattacks-sca-results.sarif
+          category: fluidattacks-sca
+
+      # 3. Ajout automatique des CSV dans la GitHub Release (uniquement sur un tag v*)
+      - name: Attach Reports to GitHub Release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            ${{ runner.temp }}/fluidattacks-sast-results.csv
+            ${{ runner.temp }}/fluidattacks-sca-results.csv
