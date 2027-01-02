@@ -1,33 +1,11 @@
----
-layout: default
-title: OAuth2OOo documentation (English)
-permalink: /OAuth2OOo/
-redirect_from:
-  - /README
-  - /README.html
----
 <!--
 ╔════════════════════════════════════════════════════════════════════════════════════╗
 ║                                                                                    ║
-║   Copyright (c) 2020-25 https://prrvchr.github.io                                  ║
+║   Copyright (c) 2020-27 https://prrvchr.github.io                                  ║
 ║                                                                                    ║
-║   Permission is hereby granted, free of charge, to any person obtaining            ║
-║   a copy of this software and associated documentation files (the "Software"),     ║
-║   to deal in the Software without restriction, including without limitation        ║
-║   the rights to use, copy, modify, merge, publish, distribute, sublicense,         ║
-║   and/or sell copies of the Software, and to permit persons to whom the Software   ║
-║   is furnished to do so, subject to the following conditions:                      ║
-║                                                                                    ║
-║   The above copyright notice and this permission notice shall be included in       ║
-║   all copies or substantial portions of the Software.                              ║
-║                                                                                    ║
-║   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,                  ║
-║   EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES                  ║
-║   OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.        ║
-║   IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY             ║
-║   CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,             ║
-║   TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE       ║
-║   OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.                                    ║
+║   This Source Code Form is subject to the terms of the Mozilla Public              ║
+║   License, v. 2.0. If a copy of the MPL was not distributed with this              ║
+║   file, You can obtain one at https://mozilla.org/MPL/2.0/.                        ║
 ║                                                                                    ║
 ╚════════════════════════════════════════════════════════════════════════════════════╝
 -->
@@ -37,7 +15,7 @@ redirect_from:
 
 **The use of this software subjects you to our [Terms Of Use][4] and [Data Protection Policy][5].**
 
-# version [1.6.1][6]
+# version [1.7.0][6]
 
 ## Introduction:
 
@@ -195,6 +173,15 @@ To create the OAuth2OOo extension with the help of Apache Ant, you need to:
 
 ___
 
+## Known Issues:
+
+⚠️ Linux Display Issue (Lubuntu / Qt environments):
+When using older versions of LibreOffice (specifically the 7.6 branch or lower) on Linux within a Qt-based desktop environment (such as Lubuntu or KDE), the extension's window may fail to open or appear blank upon the second load.
+- Cause: This is a known bug in LibreOffice 7.6's graphical engine (vcl:qt5) regarding non-modal window lifecycles.
+- Resolution: Please upgrade LibreOffice to a modern, supported version (recommended: LibreOffice 24.2+ or higher), where this issue has been completely resolved.
+
+___
+
 ## Has been tested with:
 
 * LibreOffice 7.3.7.2 - Lubuntu 22.04 - Python version 3.10.12
@@ -213,17 +200,42 @@ I will try to solve it :smile:
 
 ___
 
+## Declarative Configuration Reference Guide:
+
+[This document describes the XML syntax][53] used in `OAuth2OOo.xcu` (defined by the `OAuth2OOo.xcs` schema) to declaratively configure OAuth 2.0.
+
+___
+
 ## Historical:
 
-### [All changes are logged in the version History][53]
+[All changes are logged in the version History][54]
 
-[1]: </img/oauth2.svg#collapse>
+___
+
+## [![Fluid Attacks CASA Scan][90]][91] Security & CASA Compliance Reports
+
+* **Live Code Scanning Status:** [GitHub Security Alerts][92]
+* **Latest Release Audit Reports (CSV):**
+  * [SAST Static Code Analysis (`fluidattacks-sast-results.csv`)][93]
+  * [SCA Dependency Audit (`fluidattacks-sca-results.csv`)][94]
+
+___
+
+## License:
+
+**OAuth2OOo** is free software; you can redistribute it and/or modify it under the terms of either (at your option):
+
+- The [Mozilla Public License version 2.0][100].
+- The GNU [Lesser General Public License][101] as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version.
+
+
+[1]: <img/oauth2.svg#collapse>
 [2]: <https://prrvchr.github.io/OAuth2OOo/>
-[3]: <https://prrvchr.github.io/OAuth2OOo/fr/>
-[4]: <https://prrvchr.github.io/OAuth2OOo/source/OAuth2OOo/registration/TermsOfUse_en>
-[5]: <https://prrvchr.github.io/OAuth2OOo/source/OAuth2OOo/registration/PrivacyPolicy_en>
-[6]: <https://prrvchr.github.io/OAuth2OOo/CHANGELOG#what-has-been-done-for-version-161>
-[7]: <https://prrvchr.github.io>
+[3]: <README_fr.md>
+[4]: <source/OAuth2OOo/registration/TermsOfUse_en.md>
+[5]: <source/OAuth2OOo/registration/PrivacyPolicy_en.md>
+[6]: <CHANGELOG.md#what-has-been-done-for-version-170>
+[7]: <../>
 [8]: <https://www.libreoffice.org/download/download/>
 [9]: <https://www.openoffice.org/download/index.html>
 [10]: <https://en.wikipedia.org/wiki/OAuth>
@@ -269,4 +281,12 @@ ___
 [50]: <https://downloadarchive.documentfoundation.org/libreoffice/old/7.6.7.2/>
 [51]: <https://github.com/prrvchr/OAuth2OOo.git>
 [52]: <https://bz.apache.org/ooo/show_bug.cgi?id=128569>
-[53]: <https://prrvchr.github.io/OAuth2OOo/change/>
+[53]: <CONFIGURATION.md>
+[54]: <CHANGELOG.md>
+[90]: <https://github.com/prrvchr/OAuth2OOo/actions/workflows/fluidattacks.yml/badge.svg#right>
+[91]: <https://github.com/prrvchr/OAuth2OOo/actions/workflows/fluidattacks.yml>
+[92]: <https://github.com/prrvchr/OAuth2OOo/security/code-scanning>
+[93]: <https://github.com/prrvchr/OAuth2OOo/releases/latest/download/fluidattacks-sast-results.csv>
+[94]: <https://github.com/prrvchr/OAuth2OOo/releases/latest/download/fluidattacks-sca-results.csv>
+[100]: <https://mozilla.org/MPL/2.0/>
+[101]: <https://www.gnu.org/licenses/lgpl-3.0.html>
