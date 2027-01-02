@@ -18,7 +18,7 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Clean all symlinks before analysis
         run: find . -type l -delete
@@ -50,7 +50,7 @@ jobs:
           mv "${{ runner.temp }}/fluidattacks-results.sarif" "${{ runner.temp }}/fluidattacks-sca-results.sarif" || true
 
       - name: Upload CASA Scan Reports (Artifacts)
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: fluidattacks-casa-reports
           path: |
